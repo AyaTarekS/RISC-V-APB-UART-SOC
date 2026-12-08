@@ -26,6 +26,7 @@ module data_path (
     output OP_t op,
     output logic [FUNC3_WIDTH-1:0] funct3,
     output logic funct7,
+    output logic Zero,
 
     // OUTPUT -> HAZARD UNIT
     output reg_add_t Rs1D,
@@ -58,7 +59,6 @@ module data_path (
     // ============================================================
     word_t SrcAE, SrcBE;
     word_t PCTargetE;
-    logic ZeroE;
     excuting_signals_t executing_phase;
 
     // ============================================================
@@ -204,7 +204,7 @@ module data_path (
     // EXECUTING PHASE
     // ============================================================
 
-    assign PCSrcE      = ((executing_phase.BranchE && ZeroE) || executing_phase.JumpE); 
+    assign PCSrcE      = ((executing_phase.BranchE && Zero) || executing_phase.JumpE); 
     assign SrcBE       = (executing_phase.ALUSrcE == 0)? executing_phase.WriteDataE : executing_phase.ImmExtE; 
 
     mux srcA_mux (
@@ -228,7 +228,7 @@ module data_path (
         .SrcB      (SrcBE),
         .ALUControl(executing_phase.ALUControlE),
         .ALUResult (executing_phase.ALUResultE),
-        .Zero      (ZeroE)
+        .Zero      (Zero)
     );
 
     adder pc_targert(
