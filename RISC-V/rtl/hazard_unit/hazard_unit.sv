@@ -1,6 +1,6 @@
 import risc_pkg::*;
 module hazard_unit(
-    input logic clk,
+    input logic CLK,
     input logic rst_n,
     input reg_add_t Rs1D,
     input reg_add_t Rs2D,
@@ -32,7 +32,7 @@ logic [1:0] ForwardBE_q, ForwardBE_next;
 logic lwStall;
 
 // current state logic 
-always_ff @(posedge clk or negedge rst_n)begin
+always_ff @(posedge CLK or negedge rst_n)begin
     if(~rst_n)begin
         StallD_q    <= '0;
         StallF_q    <= '0;
