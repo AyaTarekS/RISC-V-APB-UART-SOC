@@ -51,8 +51,8 @@ typedef struct packed {
     word_t PCD , PCPlus4D;
     word_t ImmExtD;
     reg_add_t RdD;
-    word_t RD1D,
-    word_t RD2D
+    word_t RD1D;
+    word_t RD2D;
 } decoding_signals_t;
 
 typedef struct packed {
