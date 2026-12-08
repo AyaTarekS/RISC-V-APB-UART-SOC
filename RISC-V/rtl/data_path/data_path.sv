@@ -34,6 +34,7 @@ module data_path (
     output reg_add_t Rs2E,
     output reg_add_t RdE,
     output reg_add_t RdM,
+    output logic PCSrcE,
     output logic ResultSrcE0,
     output reg_add_t RdW,
     output logic RegWriteW
@@ -107,9 +108,11 @@ module data_path (
 
     always_ff @(posedge CLK or posedge FlushD) begin
         if (FlushD) begin
-            // TODO: Fix after reading the hazards part
+            InstrD                  <= '0;
+            decoding_phase.PCD      <= '0;
+            decoding_phase.PCPlus4D <= '0;
         end
-        else begin
+        else if (~StallD) begin
             InstrD                  <= fetch_phase.InstrF;
             decoding_phase.PCD      <= fetch_phase.PCF;
             decoding_phase.PCPlus4D <= fetch_phase.PCPlus4F;
@@ -125,6 +128,7 @@ module data_path (
     assign funct7 = InstrD[30];
     assign Rs1D = InstrD[19:15];
     assign Rs2D = InstrD[24:20];
+    assign ResultSrcE0 = executing_phase.ResultSrcE[0];
     
 
     register_file reg_file (
@@ -145,11 +149,36 @@ module data_path (
     );
 
 
-    assign decoding_phase.RdD  = InstrD[11:7]; 
+    assign decoding_phase.RdD  = InstrD[11:7];
+    // From Control to RISC
+    assign decoding_phase.RegWriteD         = RegWrite;
+    assign decoding_phase.ResultSrcD        = ResultSrc;
+    assign decoding_phase.MemWriteD         = MemWrite;
+    assign decoding_phase.JumpD             = Jump;
+    assign decoding_phase.BranchD           = Branch;
+    assign decoding_phase.ALUControlD       = ALUControl;
+    assign decoding_phase.ALUSrcD           = ALUSrc;
+    assign decoding_phase.ImmExtD           = ImmExt;
 
-    always_ff @(posedge clk or posedge FlushE)begin
+
+    always_ff @(posedge CLK or posedge FlushE)begin
         if(FlushE)begin
-            //TODO: to clear according to the hazards uint
+            executing_phase.RegWriteE   <= '0;
+            executing_phase.ResultSrcE  <= '0;
+            executing_phase.MemWriteE   <= '0;
+            executing_phase.JumpE       <= '0;
+            executing_phase.BranchE     <= '0;
+            executing_phase.ALUControlE <= ADD;
+            executing_phase.ALUSrcE     <= '0;
+            executing_phase.RD1E        <= '0;
+            executing_phase.RD2E        <= '0;
+            executing_phase.PCE         <= '0;
+            executing_phase.RdE         <= '0;
+            executing_phase.ImmExtE     <= '0;
+            executing_phase.PCPlus4E    <= '0;
+            Rs1E                        <= '0;
+            Rs2E                        <= '0;
+            RdE                         <= '0;
         end
         else begin
             executing_phase.RegWriteE   <= decoding_phase.RegWriteD;
@@ -175,10 +204,8 @@ module data_path (
     // EXECUTING PHASE
     // ============================================================
 
-    // TODO: check what the pcsrc do with the hazards
     assign PCSrcE      = ((executing_phase.BranchE && ZeroE) || executing_phase.JumpE); 
-    assign SrcBE       = (executing_phase.ALUSrcE == 0)? executing_phase.WriteDataE : executing_phase.ImmExtE; // TODO: check the reading and writing at the same time
-    assign ResultSrcE0 = executing_phase.ResultSrcE[0];
+    assign SrcBE       = (executing_phase.ALUSrcE == 0)? executing_phase.WriteDataE : executing_phase.ImmExtE; 
 
     mux srcA_mux (
         .mux_inp_0(executing_phase.RD1E),
@@ -192,7 +219,7 @@ module data_path (
         .mux_inp_0(executing_phase.RD2E),
         .mux_inp_1(ResultW),
         .mux_inp_2(memory_phase.ALUResultM),
-        .sel      (ForwardAE),
+        .sel      (ForwardBE),
         .mux_out  (executing_phase.WriteDataE)
     );
 
@@ -212,7 +239,13 @@ module data_path (
 
     always_ff @(posedge CLK or negedge rst_n)begin
         if(!rst_n)begin
-            //TODO: check with the hazards
+            memory_phase.RegWriteM  <= '0;
+            memory_phase.ResultSrcM <= '0;
+            memory_phase.ALUResultM <= '0;
+            memory_phase.PCPlus4M   <= '0;
+            MemWriteM               <= '0;
+            WriteDataM              <= '0;
+            RdM                     <= '0;
         end
         else begin
             memory_phase.RegWriteM  <= executing_phase.RegWriteE;
@@ -239,7 +272,12 @@ module data_path (
 
     always_ff @(posedge CLK or negedge rst_n)begin
         if(!rst_n)begin
-            //TODO: fix it withe h hazards
+            RegWriteW  <= '0;
+            ResultSrcW <= '0;
+            ALUResultW <= '0;
+            ReadDataW  <= '0;
+            PCPlus4W   <= '0;
+            RdW        <= '0;
         end
         else begin
             RegWriteW  <= memory_phase.RegWriteM;
