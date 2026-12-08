@@ -106,7 +106,7 @@ module data_path (
         .RD (fetch_phase.InstrF)
     );
 
-    always_ff @(posedge CLK or posedge FlushD) begin
+    always_ff @(posedge CLK) begin
         if (FlushD) begin
             InstrD                  <= '0;
             decoding_phase.PCD      <= '0;
@@ -161,7 +161,7 @@ module data_path (
     assign decoding_phase.ImmExtD           = ImmExt;
 
 
-    always_ff @(posedge CLK or posedge FlushE)begin
+    always_ff @(posedge CLK)begin
         if(FlushE)begin
             executing_phase.RegWriteE   <= '0;
             executing_phase.ResultSrcE  <= '0;
@@ -237,7 +237,7 @@ module data_path (
         .sum(PCTargetE)
     );
 
-    always_ff @(posedge CLK or negedge rst_n)begin
+    always_ff @(posedge CLK)begin
         if(!rst_n)begin
             memory_phase.RegWriteM  <= '0;
             memory_phase.ResultSrcM <= '0;
@@ -270,7 +270,7 @@ module data_path (
         .RD(memory_phase.ReadDataM)
     );
 
-    always_ff @(posedge CLK or negedge rst_n)begin
+    always_ff @(posedge CLK)begin
         if(!rst_n)begin
             RegWriteW  <= '0;
             ResultSrcW <= '0;
